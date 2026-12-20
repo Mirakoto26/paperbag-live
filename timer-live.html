@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Timer live Paperbag</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@800&display=swap" rel="stylesheet">
+<style>
+/* Timer berapa lama dah live. Mula kira bila sumber ni dibuka/refresh.
+   Saiz sumber dalam Studio: 200 x 50. Refresh sumber ni bila mula live. */
+html,body{margin:0;background:transparent;overflow:hidden}
+#t{font-family:'Inter Tight',Arial,sans-serif;font-weight:800;font-size:40px;color:#fff;letter-spacing:.5px;
+  line-height:50px;font-variant-numeric:tabular-nums;white-space:nowrap}
+</style></head><body><div id="t">00:00:00</div>
+<script>
+const t0=Date.now(),el=document.getElementById('t'),p=n=>String(n).padStart(2,'0');
+function tick(){const s=Math.floor((Date.now()-t0)/1000);el.textContent=p(Math.floor(s/3600))+':'+p(Math.floor(s/60)%60)+':'+p(s%60)}
+tick();setInterval(tick,1000);
+</script></body></html>
