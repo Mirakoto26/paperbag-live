@@ -1,0 +1,131 @@
+/* Peraturan Giliran Mabar. Fungsi tulen sahaja: tiada skrin, tiada chat.
+   now  = orang tengah main   {id,name,paid,charged}
+   q    = orang tunggu        {id,name,paid}
+   bank = baki game berbayar orang yang tiada dalam senarai {id:{name,paid}} */
+(function (root) {
+  const SEATS = 4;      // tempat untuk viewer dalam satu party
+  const PAID_SEATS = 2; // paling ramai tempat "potong" bila ada orang free tunggu
+
+  const fresh = () => ({ open: false, now: [], q: [], bank: {} });
+  const copy = s => JSON.parse(JSON.stringify(s));
+
+  function cleanName(n) {
+    n = String(n || '').normalize('NFC')
+      .replace(/[\u0000-\u001f\u007f-\u009f\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '')
+      .replace(/(\p{M}{2})\p{M}+/gu, '$1').replace(/\s+/g, ' ').trim();
+    return Array.from(n).slice(0, 30).join('');
+  }
+  const manualId = name => 'm:' + cleanName(name).toLowerCase();
+
+  function isJoin(text) { return /^\s*!\s*mabar(?![\p{L}\p{N}_])/iu.test(String(text || '')); }
+
+  // Nama yang ditaip sendiri oleh Bag (id m:nama) disatukan bila orang tu taip dalam chat.
+  function adopt(s, id, name) {
+    if (id.startsWith('m:')) return;
+    const m = manualId(name);
+    for (const e of s.now.concat(s.q)) if (e.id === m && !s.now.concat(s.q).some(x => x.id === id)) e.id = id;
+    if (s.bank[m]) {
+      const b = s.bank[id] || { name, paid: 0 };
+      b.paid += s.bank[m].paid; s.bank[id] = b; delete s.bank[m];
+    }
+  }
+
+  function join(s, id, name, force) {
+    s = copy(s); name = cleanName(name) || cleanName(id);
+    if (!id || !name || (!s.open && !force)) return s;
+    adopt(s, id, name);
+    if (s.now.concat(s.q).some(e => e.id === id)) return s;
+    if (id.startsWith('m:') && s.now.concat(s.q).some(e => manualId(e.name) === id)) return s;
+    const paid = s.bank[id] ? s.bank[id].paid : 0;
+    delete s.bank[id];
+    s.q.push({ id, name, paid });
+    return s;
+  }
+
+  // Pilih siapa duduk. seated = orang yang kekal duduk (untuk isi tempat kosong).
+  function pick(waiting, finished, seated) {
+    const paidQ = waiting.filter(e => e.paid > 0).concat(finished.filter(e => e.paid > 0));
+    const freeQ = waiting.filter(e => !(e.paid > 0));
+    const seats = SEATS - seated.length;
+    const cap = Math.max(0, Math.min(seats, PAID_SEATS - seated.filter(e => e.charged).length));
+    let nPaid = Math.min(paidQ.length, freeQ.length ? cap : seats);
+    const nFree = Math.min(freeQ.length, seats - nPaid);
+    nPaid = Math.min(paidQ.length, seats - nFree);
+    const party = paidQ.slice(0, nPaid).concat(freeQ.slice(0, nFree));
+    const rest = finished.filter(e => !(e.paid > 0));
+    party.push(...rest.slice(0, seats - party.length)); // tak cukup orang: yang tadi sambung
+    return party;
+  }
+
+  function seat(s, finished, seated) {
+    const party = pick(s.q, finished, seated), ids = new Set(party.map(e => e.id));
+    const back = finished.filter(e => e.paid > 0 && !ids.has(e.id));
+    s.q = s.q.filter(e => !ids.has(e.id));
+    const crowded = s.q.length > 0;  // masih ada yang tak dapat tempat, jadi "potong" memang berguna
+    s.q.push(...back.map(({ id, name, paid }) => ({ id, name, paid })));
+    s.now = seated.concat(party.map(({ id, name, paid }) => ({ id, name, paid, charged: crowded && paid > 0 })));
+    return s;
+  }
+
+  const settle = now => now.map(e => ({ id: e.id, name: e.name, paid: Math.max(0, e.paid - (e.charged ? 1 : 0)) }));
+
+  function next(s) { s = copy(s); return seat(s, settle(s.now), []); }
+  function fill(s) { s = copy(s); return s.now.length < SEATS ? seat(s, [], s.now) : s; }
+
+  // Siapa dalam barisan yang akan masuk bila Next ditekan.
+  function upcoming(s) {
+    const ids = new Set(s.now.map(e => e.id));
+    return pick(s.q, settle(s.now), []).filter(e => !ids.has(e.id));
+  }
+
+  function addPaid(s, id, n) {
+    s = copy(s);
+    const e = s.now.concat(s.q).find(x => x.id === id);
+    if (!e) return s;
+    e.paid = Math.max(0, Math.min(99, e.paid + n));
+    if (!e.paid) delete e.charged;
+    return s;
+  }
+
+  const toBank = (s, e) => { if (e.paid > 0) s.bank[e.id] = { name: e.name, paid: e.paid }; };
+
+  // Buang di tengah game: baki tak ditolak.
+  function remove(s, id) {
+    s = copy(s);
+    s.now.concat(s.q).filter(e => e.id === id).forEach(e => toBank(s, e));
+    s.now = s.now.filter(e => e.id !== id); s.q = s.q.filter(e => e.id !== id);
+    return s;
+  }
+  // Kosongkan di hujung live: game yang tengah main dikira selesai, baki disimpan.
+  function clear(s) {
+    s = copy(s);
+    settle(s.now).concat(s.q).forEach(e => toBank(s, e));
+    s.now = []; s.q = [];
+    return s;
+  }
+  function fromBank(s, id) { return s.bank[id] ? join(s, id, s.bank[id].name, true) : s; }
+  function dropBank(s, id) { s = copy(s); delete s.bank[id]; return s; }
+  function setOpen(s, v) { s = copy(s); s.open = !!v; return s; }
+
+  // Batal langkah terakhir tanpa hilangkan orang yang join selepas langkah tu.
+  function undo(s, before, joinedAfter) {
+    let r = copy(before);
+    const have = new Set(joinedAfter);
+    s.now.concat(s.q).filter(e => have.has(e.id)).forEach(e => { r = join(r, e.id, e.name, true); });
+    return r;
+  }
+
+  // Terima bentuk data TikFinity / TikTok-Live-Connector.
+  function readChat(raw) {
+    let m; try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { return null; }
+    if (!m || m.event !== 'chat' || !m.data) return null;
+    const d = m.data, u = d.user || {};
+    const uid = d.uniqueId || u.uniqueId || d.userId || u.userId;
+    if (!uid) return null;
+    return { id: String(uid).toLowerCase(), name: d.nickname || u.nickname || String(uid), text: String(d.comment || '') };
+  }
+
+  const api = { SEATS, PAID_SEATS, fresh, join, next, fill, upcoming, addPaid, remove, clear, fromBank, dropBank,
+    setOpen, undo, readChat, isJoin, cleanName, manualId };
+  if (typeof module !== 'undefined') module.exports = api; else root.Mabar = api;
+})(this);

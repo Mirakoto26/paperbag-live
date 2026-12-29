@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Giliran Mabar - panel Bag</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#14171f;color:#fff;font:600 16px 'Inter Tight',Arial,sans-serif;padding:14px;min-width:280px}
+.f{display:flex;align-items:center;gap:8px}.sp{justify-content:space-between}
+button{font:700 14px 'Inter Tight',Arial,sans-serif;color:#fff;border-radius:10px;background:#262b36;border:1px solid #3a4150;padding:8px 11px;white-space:nowrap;cursor:pointer}
+button:hover{background:#303644}button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid #f2b84b}
+.x{color:#ff8a94}#open.on{background:#1f5137;border-color:#3ddc84}
+h1{font-size:19px;font-weight:800}
+#next{width:100%;background:#f2b84b;color:#1a1205;border:0;font-size:22px;font-weight:900;padding:15px;margin:12px 0}
+#next:hover{background:#ffc961}#fill{width:100%;margin:0 0 12px}
+.now{background:rgba(242,184,75,.12);border-radius:12px;padding:11px 12px;margin-top:12px}
+.k{font-size:13px;letter-spacing:1.2px;color:#f2b84b;font-weight:800;margin:2px 0 6px}
+.row{padding:7px 0;border-top:1px solid #2b303c}.now .row{border-color:rgba(255,255,255,.08)}
+.nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.now .nm{font-weight:800}
+.i{color:#8b93a3;min-width:18px}.tag{font-size:13px;color:#f2b84b;white-space:nowrap}
+.pick{background:#1d212b;border-radius:10px;padding:8px 10px;margin-bottom:8px;flex-wrap:wrap}
+input{flex:1;min-width:0;background:#0f1116;border:1px solid #3a4150;border-radius:10px;padding:9px 11px;color:#fff;font:inherit}
+.mut{color:#8b93a3;font-size:14px;padding:8px 0}
+#st{font-size:13px;color:#f2b84b}#st.ok{color:#3ddc84}
+section{margin-top:12px}
+</style></head><body>
+<div class="f sp"><h1>Giliran Mabar</h1><button id="open"></button></div>
+<div class="now"><div class="k" id="nk"></div><div id="now"></div></div>
+<button id="next"></button><button id="fill" hidden></button>
+<div class="k" id="qk"></div><div id="q"></div>
+<form class="f" id="add" style="margin-top:10px"><input id="nm" placeholder="Tambah nama sendiri" maxlength="30" autocomplete="off"><button>Tambah</button></form>
+<section id="bs" hidden><div class="k">BAKI GAME BERBAYAR</div><div id="bank"></div></section>
+<div class="f sp" style="margin-top:14px"><button id="undo" disabled>Undo</button><button id="clear" class="x">Kosongkan semua</button></div>
+<div id="st" style="margin-top:12px"></div>
+<script src="logic.js"></script><script src="store.js"></script>
+<script>
+const $ = id => document.getElementById(id), M = Mabar;
+let s = Store.load(), hist = [], picking = null, drop = null, sure = 0;
+function set(n, step) {
+  if (step) { hist.push({ before: s, joined: [] }); hist = hist.slice(-10); }
+  s = n; Store.save(s); draw();
+}
+function add(id, name, force) {
+  const had = new Set(s.now.concat(s.q).map(e => e.id)), n = M.join(s, id, name, force);
+  n.q.filter(e => !had.has(e.id)).forEach(e => hist.forEach(h => h.joined.push(e.id)));
+  if (JSON.stringify(n) !== JSON.stringify(s)) set(n);
+}
+function btn(t, fn, c) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (c) b.className = c; b.onclick = fn; return b; }
+function span(t, c) { const e = document.createElement('span'); e.textContent = t; e.className = c; return e; }
+function div(c, ...k) { const d = document.createElement('div'); d.className = c; d.append(...k); return d; }
+function person(e, i) {
+  const r = div('row f'); if (i) r.append(span(i, 'i'));
+  const nm = span(e.name, 'nm'); nm.title = e.id.startsWith('m:') ? 'ditambah sendiri' : '@' + e.id; r.append(nm);
+  if (e.paid) r.append(span(e.paid + ' game', 'tag'));
+  r.append(btn('Potong', () => { picking = picking === e.id ? null : e.id; draw(); }), btn('Buang', () => set(M.remove(s, e.id), 1), 'x'));
+  if (picking !== e.id) return [r];
+  return [r, div('pick f', span('Tambah berapa game?', 'nm'), ...[1, 5, -1].map(n => btn((n > 0 ? '+' : '−') + Math.abs(n), () => set(M.addPaid(s, e.id, n), 1))), btn('Siap', () => { picking = null; draw(); }))];
+}
+function draw() {
+  const up = M.upcoming(s), ids = new Set(up.map(e => e.id)), line = up.concat(s.q.filter(e => !ids.has(e.id)));
+  $('open').textContent = 'Giliran: ' + (s.open ? 'BUKA' : 'TUTUP'); $('open').className = s.open ? 'on' : '';
+  $('nk').textContent = 'TENGAH MAIN · ' + s.now.length + '/' + M.SEATS;
+  $('now').replaceChildren(...(s.now.length ? s.now.flatMap(e => person(e)) : [div('mut', 'Belum ada party.')]));
+  $('next').textContent = s.now.length ? 'NEXT · tukar party' : 'MULA PARTY';
+  $('next').disabled = !s.now.length && !s.q.length;
+  const gap = Math.min(M.SEATS - s.now.length, s.q.length);
+  $('fill').hidden = !(s.now.length && gap); $('fill').textContent = 'Isi ' + gap + ' tempat kosong';
+  $('qk').textContent = 'MENUNGGU · ' + s.q.length;
+  $('q').replaceChildren(...(line.length ? line.flatMap((e, i) => person(e, i + 1)) : [div('mut', 'Tak ada orang tunggu. Semua free.')]));
+  const bank = Object.entries(s.bank); $('bs').hidden = !bank.length;
+  $('bank').replaceChildren(...bank.map(([id, b]) => div('row f', span(b.name, 'nm'), span(b.paid + ' game', 'tag'),
+    btn('Masuk', () => add(id, b.name, true)), btn(drop === id ? 'Pasti?' : 'Padam', () => { if (drop === id) { drop = null; set(M.dropBank(s, id), 1); } else { drop = id; draw(); } }, 'x'))));
+  $('undo').disabled = !hist.length;
+  $('clear').textContent = sure ? 'Tekan lagi untuk kosongkan' : 'Kosongkan semua';
+}
+$('open').onclick = () => set(M.setOpen(s, !s.open));
+$('next').onclick = () => { picking = null; $('next').disabled = true; set(M.next(s), 1); $('next').disabled = true; setTimeout(draw, 900); }; // elak tertekan dua kali
+$('fill').onclick = () => set(M.fill(s), 1);
+$('undo').onclick = () => { const h = hist.pop(); if (h) { const open = s.open; set(M.setOpen(M.undo(s, h.before, h.joined), open)); } };
+$('clear').onclick = () => { if (sure) { clearTimeout(sure); sure = 0; set(M.clear(s), 1); } else { sure = setTimeout(() => { sure = 0; draw(); }, 4000); draw(); } };
+$('add').onsubmit = e => { e.preventDefault(); const n = M.cleanName($('nm').value); if (n) add(M.manualId(n), n, true); $('nm').value = ''; };
+
+// Chat dari TikFinity Desktop di PC yang sama.
+let wait = 1000;
+function link() {
+  let ws; try { ws = new WebSocket('ws://localhost:21213/'); } catch (e) { return retry(); }
+  ws.onopen = () => { wait = 1000; $('st').className = 'ok'; $('st').textContent = 'Bersambung dengan TikFinity'; };
+  ws.onmessage = e => { const c = M.readChat(e.data); if (c && M.isJoin(c.text)) add(c.id, c.name); };
+  ws.onclose = retry;
+}
+function retry() { $('st').className = ''; $('st').textContent = 'TikFinity belum bersambung. Buka TikFinity Desktop, atau tambah nama sendiri.'; setTimeout(link, wait); wait = Math.min(wait * 1.6, 10000); }
+draw(); link();
+</script></body></html>
