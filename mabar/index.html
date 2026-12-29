@@ -32,9 +32,9 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:transparent;font
 #t{display:inline-block}#t b{margin:0 7px;color:#7a4a12}#t u{text-decoration:none;color:#7a4a12}#t .gap{display:inline-block;width:46px}
 @keyframes mq{to{transform:translateX(-50%)}}
 /* dua muka: queue dan rules */
-.pg{position:absolute;inset:0;transition:opacity .4s,transform .4s;background:#e6bd88}
-.pr{opacity:0;transform:translateX(40px)}
-.rules .pq{opacity:0;transform:translateX(-40px)}.rules .pr{opacity:1;transform:none}
+.pg{position:absolute;inset:0;transition:transform .55s cubic-bezier(.6,0,.2,1);background:#e6bd88}
+.pr{transform:translateX(100%)}
+.rules .pq{transform:translateX(-100%)}.rules .pr{transform:none}
 .pr .h span{animation:none}
 .pr ul{list-style:none;padding:10px 16px;height:174px;display:flex;flex-direction:column;justify-content:space-evenly}
 .pr li{display:flex;align-items:center;gap:12px;height:39px;font-weight:800;font-size:25px;white-space:nowrap}
