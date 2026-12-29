@@ -1,5 +1,6 @@
 /* Peraturan Giliran Mabar. Fungsi tulen sahaja: tiada skrin, tiada chat.
-   now  = orang tengah main   {id,name,paid,charged}
+   now  = orang tengah main   {id,name,paid,charged,mvp,bonus}
+          mvp = ditanda MVP game ni; bonus = dah guna 1 game tambahan MVP
    q    = orang tunggu        {id,name,paid}
    bank = baki game berbayar orang yang tiada dalam senarai {id:{name,paid}} */
 (function (root) {
@@ -63,19 +64,32 @@
     s.q = s.q.filter(e => !ids.has(e.id));
     const crowded = s.q.length > 0;  // masih ada yang tak dapat tempat, jadi "potong" memang berguna
     s.q.push(...back.map(({ id, name, paid }) => ({ id, name, paid })));
-    s.now = seated.concat(party.map(({ id, name, paid }) => ({ id, name, paid, charged: crowded && paid > 0 })));
+    s.now = seated.concat(party.map(({ id, name, paid, bonus }) => ({ id, name, paid, charged: crowded && paid > 0, ...(bonus && { bonus }) })));
     return s;
   }
 
-  const settle = now => now.map(e => ({ id: e.id, name: e.name, paid: Math.max(0, e.paid - (e.charged ? 1 : 0)) }));
+  const settle = now => now.map(e => ({ id: e.id, name: e.name, paid: Math.max(0, e.paid - (e.charged ? 1 : 0)), ...(e.bonus && { bonus: true }) }));
 
-  function next(s) { s = copy(s); return seat(s, settle(s.now), []); }
+  // Habis satu game: MVP kekal duduk untuk 1 game percuma, sekali sahaja. Yang lain keluar.
+  function finish(now) {
+    const m = now.find(e => e.mvp && !e.bonus), done = settle(now);
+    return { stay: done.filter(e => m && e.id === m.id).map(e => ({ ...e, charged: false, bonus: true })),
+      out: done.filter(e => !m || e.id !== m.id) };
+  }
+  // Tanda atau batal MVP. Seorang sahaja satu game.
+  function setMvp(s, id) {
+    s = copy(s);
+    s.now.forEach(e => { if (e.id === id && !e.mvp && !e.bonus) e.mvp = true; else delete e.mvp; });
+    return s;
+  }
+
+  function next(s) { s = copy(s); const f = finish(s.now); return seat(s, f.out, f.stay); }
   function fill(s) { s = copy(s); return s.now.length < SEATS ? seat(s, [], s.now) : s; }
 
   // Siapa dalam barisan yang akan masuk bila Next ditekan.
   function upcoming(s) {
-    const ids = new Set(s.now.map(e => e.id));
-    return pick(s.q, settle(s.now), []).filter(e => !ids.has(e.id));
+    const ids = new Set(s.now.map(e => e.id)), f = finish(s.now);
+    return pick(s.q, f.out, f.stay).filter(e => !ids.has(e.id));
   }
 
   function addPaid(s, id, n) {
@@ -125,7 +139,7 @@
     return { id: String(uid).toLowerCase(), name: d.nickname || u.nickname || String(uid), text: String(d.comment || '') };
   }
 
-  const api = { SEATS, PAID_SEATS, fresh, join, next, fill, upcoming, addPaid, remove, clear, fromBank, dropBank,
+  const api = { SEATS, PAID_SEATS, fresh, join, next, fill, upcoming, setMvp, addPaid, remove, clear, fromBank, dropBank,
     setOpen, undo, readChat, isJoin, cleanName, manualId };
   if (typeof module !== 'undefined') module.exports = api; else root.Mabar = api;
 })(this);

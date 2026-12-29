@@ -36,7 +36,7 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:transparent;font
 .pr{opacity:0;transform:translateX(40px)}
 .rules .pq{opacity:0;transform:translateX(-40px)}.rules .pr{opacity:1;transform:none}
 .pr .h span{animation:none}
-.pr ul{list-style:none;padding:9px 16px 0}
+.pr ul{list-style:none;padding:10px 16px;height:174px;display:flex;flex-direction:column;justify-content:space-evenly}
 .pr li{display:flex;align-items:center;gap:12px;height:39px;font-weight:800;font-size:25px;white-space:nowrap}
 .pr li i{font-style:normal;flex:none;width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:#fff;background:#1f7a45}
 .pr li.no i{background:#b3261e}
@@ -66,8 +66,7 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:transparent;font
 const RULES = [
   [true, 'Highest rank Mythic & above'],
   [true, '1 game, then next party'],
-  [false, 'AFK or quit mid-game'],
-  [false, 'Toxic to others'],
+  [true, 'MVP stays 1 more game'],
 ];
 const QUEUE_MS = 25000, RULES_MS = 8000;
 const $ = id => document.getElementById(id);
@@ -81,11 +80,11 @@ function page(rules) { // queue lama, rules sekejap
 }
 $('rl').append(...RULES.map(([ok, t]) => { const l = el('li', ok ? '' : 'no'); l.append(el('i', '', ok ? '✓' : '✕'), el('span', '', t)); return l; }));
 function seats(now) {
-  if (!changed($('now'), now.map(e => [e.id, e.name]))) return;
+  if (!changed($('now'), now.map(e => [e.id, e.name, !!e.bonus]))) return;
   page(false); // party berubah: tunjuk queue terus
   $('n').textContent = now.length + '/' + Mabar.SEATS;
   $('now').replaceChildren(...Array.from({ length: Mabar.SEATS }, (_, i) => {
-    const c = el('div', now[i] ? 'ch' : 'ch e'); c.append(el('i', '', i + 1), el('div', 'nm', now[i] ? now[i].name : 'Open')); return c;
+    const c = el('div', now[i] ? 'ch' : 'ch e'); c.append(el('i', '', now[i] && now[i].bonus ? '★' : i + 1), el('div', 'nm', now[i] ? now[i].name : 'Open')); return c;
   }));
   $('now').querySelectorAll('.nm').forEach(fit);
 }

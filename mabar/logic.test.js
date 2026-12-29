@@ -25,10 +25,15 @@ s=M.clear(M.setOpen(M.fresh(),1));
 s=M.setOpen(M.fresh(),1);s=J(s,...'abcde');const b=s;s=M.next(s);s=J(s,'z');s=M.undo(s,b,['z']);A.equal(ids(s.q),'abcdez');
 for(const x of['!mabar','!MABAR','! mabar ','!mabar id 123'])A(M.isJoin(x));for(const x of['mabar','jom !mabar','!mabarr'])A(!M.isJoin(x));
 A.equal(M.readChat('{"event":"chat","data":{"uniqueId":"Zul","nickname":"Z","comment":"!mabar"}}').id,'zul');A.equal(M.readChat('x'),null);A.equal(M.readChat('{"event":"gift","data":{}}'),null);
+// MVP: kekal 1 game sahaja, tak ditolak dari game berbayar, seorang satu game
+s=M.setOpen(M.fresh(),1);s=J(s,...'abcdefghijkl');s=M.next(s);s=M.setMvp(s,'a');s=M.setMvp(s,'b');A.deepEqual(s.now.filter(e=>e.mvp).map(e=>e.id),['b']);
+A.equal(ids(M.upcoming(s)),'efg');s=M.next(s);A.equal(ids(s.now),'befg');s=M.setMvp(s,'b');A(!s.now[0].mvp);s=M.next(s);A.equal(ids(s.now),'hijk');
+s=J(s,'b');A(!s.q.find(e=>e.id=='b').bonus);
+s=M.setOpen(M.fresh(),1);s=J(s,...'abcdefghij');s=M.addPaid(s,'a',2);s=M.next(s);A(s.now[0].charged);s=M.setMvp(s,'a');s=M.next(s);A.equal(s.now[0].paid,1);A(!s.now[0].charged);
 // rawak: tiada pendua, party tak lebih 4, orang free tak pernah tersisih oleh >2 bayar, baki tak hilang
 for(let k=0;k<3000;k++){let s=M.setOpen(M.fresh(),1);for(let i=0;i<60;i++){const r=Math.random(),x='u'+(Math.random()*12|0);
- if(r<.5)s=J(s,x);else if(r<.65)s=M.addPaid(s,x,1+(Math.random()*5|0));else if(r<.75)s=M.remove(s,x);else if(r<.8)s=M.fill(s);
+ if(r<.5)s=J(s,x);else if(r<.65)s=M.addPaid(s,x,1+(Math.random()*5|0));else if(r<.75)s=M.remove(s,x);else if(r<.8)s=M.fill(s);else if(r<.87)s=M.setMvp(s,x);
  else{const sum=s=>s.now.concat(s.q).reduce((a,e)=>a+e.paid,0)+Object.values(s.bank).reduce((a,e)=>a+e.paid,0);const ch=s.now.filter(e=>e.charged).length,b4=sum(s),fw=s.q.filter(e=>!e.paid).length;
-  s=M.next(s);A.equal(sum(s),b4-ch);if(s.q.some(e=>!e.paid))A(s.now.filter(e=>e.paid).length<=2);}
+  s=M.next(s);A.equal(sum(s),b4-ch);if(s.q.some(e=>!e.paid)){A(s.now.filter(e=>e.charged).length<=2);A(s.now.filter(e=>!e.charged&&!e.mvp).length>=2)};}
  const all=s.now.concat(s.q).map(e=>e.id);A.equal(new Set(all).size,all.length);A(s.now.length<=4);A(!all.some(i=>s.bank[i]));}}
 console.log('ok');
