@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Giliran Mabar - kad skrin</title>
+<html lang="ms"><head><meta charset="utf-8"><title>Giliran Mabar - kad skrin</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
 /* Browser source 1080 x 1920 di posisi 0,0, atas overlay ML. Lutsinar bila giliran ditutup. */
@@ -15,7 +15,7 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:transparent;font
 .b{position:absolute;left:0;right:0;top:108px;height:230px;border-radius:22px;background:#e6bd88;border:5px solid #1a1205;overflow:hidden}
 .h{position:relative;height:46px;background:#1a1205;color:#f2b84b;display:flex;align-items:center;padding:0 18px;font-weight:900;font-size:27px}
 .h span{position:absolute;right:18px;font-size:23px;font-weight:800;color:#fff;white-space:nowrap;animation:sw 14s infinite}
-.h .t2{font-size:21px;font-weight:700;opacity:0;animation-name:sw2}
+.h .t2{font-size:20px;font-weight:700;opacity:0;animation-name:sw2}
 @keyframes sw{0%,64%{opacity:1}67%,97%{opacity:0}100%{opacity:1}}
 @keyframes sw2{0%,67%{opacity:0}70%,94%{opacity:1}97%,100%{opacity:0}}
 .k{font-weight:800;letter-spacing:2px;color:#7a4a12;font-size:16px;line-height:20px}
@@ -56,17 +56,17 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:transparent;font
   <path d="M60 240 h98 M180 236 h98" stroke="#1a1205" stroke-width="9" stroke-linecap="round"/>
   <rect x="140" y="330" width="64" height="16" rx="8" fill="#1a1205"/>
 </svg>
-<div class="b" id="b"><div class="pg pq"><div class="h">JOIN FREE<span>type !mabar</span><span class="t2">Skip the line? Ask Bag</span></div>
-<div class="s"><div class="k kk">NOW PLAYING<span id="n"></span></div><div class="cg" id="now"></div></div>
-<div class="nx"><div class="k">NEXT</div><div id="v"><div id="t"></div></div></div></div>
-<div class="pg pr"><div class="h">MABAR RULES<span>type !mabar</span></div><ul id="rl"></ul></div></div></div></div>
+<div class="b" id="b"><div class="pg pq"><div class="h">JOIN FREE<span>taip !mabar</span><span class="t2">Potong queue? Tanya Bag</span></div>
+<div class="s"><div class="k kk">TENGAH MAIN<span id="n"></span></div><div class="cg" id="now"></div></div>
+<div class="nx"><div class="k">LEPAS NI</div><div id="v"><div id="t"></div></div></div></div>
+<div class="pg pr"><div class="h">SYARAT MABAR<span>taip !mabar</span></div><ul id="rl"></ul></div></div></div></div>
 <script src="logic.js"></script><script src="store.js"></script>
 <script>
 // Tukar ayat rules di sini. true = boleh, false = tak boleh.
 const RULES = [
-  [true, 'Highest rank Mythic & above'],
-  [true, '1 game, then next party'],
-  [true, 'MVP stays 1 more game'],
+  [true, 'Highest rank Mythic ke atas'],
+  [true, '1 game, lepas tu tukar orang'],
+  [true, 'MVP sambung 1 game lagi'],
 ];
 const QUEUE_MS = 25000, RULES_MS = 8000;
 const $ = id => document.getElementById(id);
@@ -84,7 +84,7 @@ function seats(now) {
   page(false); // party berubah: tunjuk queue terus
   $('n').textContent = now.length + '/' + Mabar.SEATS;
   $('now').replaceChildren(...Array.from({ length: Mabar.SEATS }, (_, i) => {
-    const c = el('div', now[i] ? 'ch' : 'ch e'); c.append(el('i', '', now[i] && now[i].bonus ? '★' : i + 1), el('div', 'nm', now[i] ? now[i].name : 'Open')); return c;
+    const c = el('div', now[i] ? 'ch' : 'ch e'); c.append(el('i', '', now[i] && now[i].bonus ? '★' : i + 1), el('div', 'nm', now[i] ? now[i].name : 'Kosong')); return c;
   }));
   $('now').querySelectorAll('.nm').forEach(fit);
 }
@@ -93,8 +93,8 @@ function line(up, more) {
   const t = $('t'), once = () => {
     const f = document.createDocumentFragment();
     up.forEach((e, i) => { if (i) f.append(el('b', '', '•')); f.append(el('span', '', e.name)); });
-    if (more > 0) f.append(el('b', '', '•'), el('u', '', '+' + more + ' waiting'));
-    if (!up.length) f.append(el('u', '', 'Be the next one'));
+    if (more > 0) f.append(el('b', '', '•'), el('u', '', '+' + more + ' lagi'));
+    if (!up.length) f.append(el('u', '', 'Jom, giliran kau!'));
     return f;
   };
   t.style.animation = 'none'; $('v').className = ''; t.replaceChildren(once());
