@@ -31,6 +31,15 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:transparent;font
 #v.mv{-webkit-mask:linear-gradient(90deg,transparent,#000 4%,#000 88%,transparent)}
 #t{display:inline-block}#t b{margin:0 7px;color:#7a4a12}#t u{text-decoration:none;color:#7a4a12}#t .gap{display:inline-block;width:46px}
 @keyframes mq{to{transform:translateX(-50%)}}
+/* dua muka: queue dan rules */
+.pg{position:absolute;inset:0;transition:opacity .4s,transform .4s;background:#e6bd88}
+.pr{opacity:0;transform:translateX(40px)}
+.rules .pq{opacity:0;transform:translateX(-40px)}.rules .pr{opacity:1;transform:none}
+.pr .h span{animation:none}
+.pr ul{list-style:none;padding:9px 16px 0}
+.pr li{display:flex;align-items:center;gap:12px;height:39px;font-weight:800;font-size:25px;white-space:nowrap}
+.pr li i{font-style:normal;flex:none;width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:#fff;background:#1f7a45}
+.pr li.no i{background:#b3261e}
 </style></head><body>
 <div id="w"><img id="bg" src="latar.png" alt=""><div class="d">
 <svg class="mas" viewBox="0 0 340 430">
@@ -47,17 +56,33 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:transparent;font
   <path d="M60 240 h98 M180 236 h98" stroke="#1a1205" stroke-width="9" stroke-linecap="round"/>
   <rect x="140" y="330" width="64" height="16" rx="8" fill="#1a1205"/>
 </svg>
-<div class="b"><div class="h">JOIN FREE<span>type !mabar</span><span class="t2">Skip the line? Ask Bag</span></div>
+<div class="b" id="b"><div class="pg pq"><div class="h">JOIN FREE<span>type !mabar</span><span class="t2">Skip the line? Ask Bag</span></div>
 <div class="s"><div class="k kk">NOW PLAYING<span id="n"></span></div><div class="cg" id="now"></div></div>
-<div class="nx"><div class="k">NEXT</div><div id="v"><div id="t"></div></div></div></div></div></div>
+<div class="nx"><div class="k">NEXT</div><div id="v"><div id="t"></div></div></div></div>
+<div class="pg pr"><div class="h">MABAR RULES<span>type !mabar</span></div><ul id="rl"></ul></div></div></div></div>
 <script src="logic.js"></script><script src="store.js"></script>
 <script>
+// Tukar ayat rules di sini. true = boleh, false = tak boleh.
+const RULES = [
+  [true, 'Highest rank Mythic & above'],
+  [true, '1 game, then next party'],
+  [false, 'AFK or quit mid-game'],
+  [false, 'Toxic to others'],
+];
+const QUEUE_MS = 25000, RULES_MS = 8000;
 const $ = id => document.getElementById(id);
 function el(tag, c, t) { const d = document.createElement(tag); if (c) d.className = c; if (t !== undefined) d.textContent = t; return d; }
 function changed(box, v) { const s = JSON.stringify(v); if (box.dataset.sig === s) return false; box.dataset.sig = s; return true; }
 function fit(n) { for (let f = 23; f > 18 && n.scrollWidth > n.clientWidth; f--) n.style.fontSize = f - 1 + 'px'; } // nama panjang dikecilkan sikit sebelum dipotong
+let flip = 0;
+function page(rules) { // queue lama, rules sekejap
+  clearTimeout(flip); $('b').classList.toggle('rules', rules);
+  flip = setTimeout(() => page(!rules), rules ? RULES_MS : QUEUE_MS);
+}
+$('rl').append(...RULES.map(([ok, t]) => { const l = el('li', ok ? '' : 'no'); l.append(el('i', '', ok ? '✓' : '✕'), el('span', '', t)); return l; }));
 function seats(now) {
   if (!changed($('now'), now.map(e => [e.id, e.name]))) return;
+  page(false); // party berubah: tunjuk queue terus
   $('n').textContent = now.length + '/' + Mabar.SEATS;
   $('now').replaceChildren(...Array.from({ length: Mabar.SEATS }, (_, i) => {
     const c = el('div', now[i] ? 'ch' : 'ch e'); c.append(el('i', '', i + 1), el('div', 'nm', now[i] ? now[i].name : 'Open')); return c;
@@ -81,6 +106,7 @@ function line(up, more) {
 }
 let cur = null;
 function show(s) {
+  if (s.open && !(cur && cur.open)) page(false);
   cur = s; $('w').classList.toggle('on', s.open);
   if (!s.open) return; // kekalkan isi semasa kad pudar
   const up = Mabar.upcoming(s); seats(s.now); line(up, s.q.length - up.length);
