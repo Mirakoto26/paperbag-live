@@ -8,37 +8,36 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:transparent;font
 #w{opacity:0;transition:opacity .45s}#w.on{opacity:1}
 /* latar panel bawah tanpa mascot dan nama, tepi dikaburkan */
 #bg{position:absolute;left:570px;top:1372px;width:510px;height:548px}
-.d{position:absolute;left:600px;top:1386px;width:440px;height:338px}
-.mas{position:absolute;left:145px;top:-14px;width:150px;transform:translateY(110px);transition:transform .6s .25s cubic-bezier(.2,1.3,.4,1)}
+.d{position:absolute;left:480px;top:1376px;width:560px;height:430px}
+.mas{position:absolute;left:207px;top:-12px;width:146px;transform:translateY(110px);transition:transform .6s .25s cubic-bezier(.2,1.3,.4,1)}
 .on .mas{transform:none}
 .lid{animation:blink 6s infinite}@keyframes blink{0%,46%,54%,100%{transform:scaleY(1)}50%{transform:scaleY(2.6)}}
-.b{position:absolute;left:0;right:0;top:108px;height:230px;border-radius:22px;background:#e6bd88;border:5px solid #1a1205;overflow:hidden}
-.h{position:relative;height:46px;background:#1a1205;color:#f2b84b;display:flex;align-items:center;padding:0 18px;font-weight:900;font-size:27px}
-.h span{position:absolute;right:18px;font-size:23px;font-weight:800;color:#fff;white-space:nowrap;animation:sw 14s infinite}
-.h .t2{font-size:20px;font-weight:700;opacity:0;animation-name:sw2}
-@keyframes sw{0%,64%{opacity:1}67%,97%{opacity:0}100%{opacity:1}}
-@keyframes sw2{0%,67%{opacity:0}70%,94%{opacity:1}97%,100%{opacity:0}}
-.k{font-weight:800;letter-spacing:2px;color:#7a4a12;font-size:16px;line-height:20px}
-.s{padding:8px 18px 0}.kk{display:flex;justify-content:space-between}
+.b{position:absolute;left:0;right:0;top:108px;height:322px;border-radius:26px;background:#e6bd88;border:6px solid #1a1205;overflow:hidden}
+/* cara join: sentiasa nampak, tak ikut bertukar */
+.j{position:relative;z-index:1;height:112px;background:#1a1205;padding:0 12px}
+.j1{display:flex;align-items:center;justify-content:space-between;height:42px;padding:0 6px;font-weight:900;font-size:31px;color:#f2b84b}.j1 span{font-size:21px;font-weight:700;color:#fff}
+.j2{display:flex;align-items:center;justify-content:center;gap:11px;height:60px;border-radius:14px;background:#f2b84b;font-weight:900;font-size:41px;letter-spacing:-.02em;white-space:nowrap}
+.k{font-weight:800;letter-spacing:2px;color:#7a4a12;font-size:18px;line-height:22px}
+.s{padding:7px 18px 0}.kk{display:flex;justify-content:space-between}
 .cg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:3px -8px 0}
-.ch{display:flex;align-items:center;gap:8px;height:42px;min-width:0;border-radius:12px;background:#fff3dc;border:2.5px solid #1a1205;padding-right:8px;overflow:hidden}
-.ch i{font-style:normal;flex:none;display:flex;align-items:center;justify-content:center;width:32px;height:100%;background:#1a1205;color:#f2b84b;font-weight:900;font-size:21px}
-.nm{flex:1;min-width:0;font-weight:900;font-size:23px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:in .5s}
+.ch{display:flex;align-items:center;gap:9px;height:50px;min-width:0;border-radius:13px;background:#fff3dc;border:3px solid #1a1205;padding-right:8px;overflow:hidden}
+.ch i{font-style:normal;flex:none;display:flex;align-items:center;justify-content:center;width:36px;height:100%;background:#1a1205;color:#f2b84b;font-weight:900;font-size:25px}
+.nm{flex:1;min-width:0;font-weight:900;font-size:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:in .5s}
 @keyframes in{from{opacity:0;transform:translateX(18px)}}
 .ch.e{background:transparent;border-style:dashed;border-color:rgba(26,18,5,.5)}.ch.e i{background:transparent;color:rgba(26,18,5,.55)}.ch.e .nm{font-weight:700;color:rgba(26,18,5,.6)}
-.nx{position:absolute;left:0;right:0;bottom:0;height:37px;background:rgba(26,18,5,.13);border-top:3px dashed rgba(26,18,5,.35);display:flex;align-items:center;gap:10px;padding-left:18px;font-size:23px;font-weight:700}
+.nx{position:absolute;left:0;right:0;bottom:0;height:43px;background:rgba(26,18,5,.13);border-top:3px dashed rgba(26,18,5,.35);display:flex;align-items:center;gap:10px;padding-left:18px;font-size:27px;font-weight:700}
 #v{flex:1;overflow:hidden;white-space:nowrap}
 #v.mv{-webkit-mask:linear-gradient(90deg,transparent,#000 4%,#000 88%,transparent)}
 #t{display:inline-block}#t b{margin:0 7px;color:#7a4a12}#t u{text-decoration:none;color:#7a4a12}#t .gap{display:inline-block;width:46px}
 @keyframes mq{to{transform:translateX(-50%)}}
 /* dua muka: queue dan rules */
-.pg{position:absolute;inset:0;transition:transform .55s cubic-bezier(.6,0,.2,1);background:#e6bd88}
+.pg{position:absolute;inset:112px 0 0;transition:transform .55s cubic-bezier(.6,0,.2,1);background:#e6bd88}
 .pr{transform:translateX(100%)}
 .rules .pq{transform:translateX(-100%)}.rules .pr{transform:none}
-.pr .h{font-size:22px}.pr .h span{animation:none;font-size:21px}
-.pr ul{list-style:none;padding:10px 14px;height:174px;display:flex;flex-direction:column;justify-content:space-evenly}
-.pr li{display:flex;align-items:center;gap:10px;height:39px;font-weight:800;font-size:23.5px;letter-spacing:-.02em;white-space:nowrap}
-.pr li i{font-style:normal;flex:none;width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:#fff;background:#1f7a45}
+.pr .k{padding:8px 18px 0;font-size:20px}
+.pr ul{list-style:none;padding:2px 14px 6px;height:166px;display:flex;flex-direction:column;justify-content:space-evenly}
+.pr li{display:flex;align-items:center;gap:11px;height:46px;font-weight:800;font-size:30px;letter-spacing:-.02em;white-space:nowrap}
+.pr li i{font-style:normal;flex:none;width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:24px;color:#fff;background:#1f7a45}
 .pr li.no i{background:#b3261e}
 </style></head><body>
 <div id="w"><img id="bg" src="latar.png" alt=""><div class="d">
@@ -56,10 +55,10 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:transparent;font
   <path d="M60 240 h98 M180 236 h98" stroke="#1a1205" stroke-width="9" stroke-linecap="round"/>
   <rect x="140" y="330" width="64" height="16" rx="8" fill="#1a1205"/>
 </svg>
-<div class="b" id="b"><div class="pg pq"><div class="h">JOIN FREE<span>taip !mabar + ID game</span><span class="t2">Potong queue? Tanya Bag</span></div>
-<div class="s"><div class="k kk">TENGAH MAIN<span id="n"></span></div><div class="cg" id="now"></div></div>
+<div class="b" id="b"><div class="j"><div class="j1">JOIN FREE<span>Potong queue? Tanya Bag</span></div><div class="j2">taip !mabar + ID game</div></div>
+<div class="pg pq"><div class="s"><div class="k kk">TENGAH MAIN<span id="n"></span></div><div class="cg" id="now"></div></div>
 <div class="nx"><div class="k">NEXT</div><div id="v"><div id="t"></div></div></div></div>
-<div class="pg pr"><div class="h">RULES MABAR FREE<span>taip !mabar + ID</span></div><ul id="rl"></ul></div></div></div></div>
+<div class="pg pr"><div class="k">RULES MABAR FREE</div><ul id="rl"></ul></div></div></div></div>
 <script src="logic.js"></script><script src="store.js"></script>
 <script>
 // Tukar ayat rules di sini. true = boleh, false = tak boleh.
@@ -72,7 +71,7 @@ const QUEUE_MS = 25000, RULES_MS = 8000;
 const $ = id => document.getElementById(id);
 function el(tag, c, t) { const d = document.createElement(tag); if (c) d.className = c; if (t !== undefined) d.textContent = t; return d; }
 function changed(box, v) { const s = JSON.stringify(v); if (box.dataset.sig === s) return false; box.dataset.sig = s; return true; }
-function fit(n) { for (let f = 23; f > 18 && n.scrollWidth > n.clientWidth; f--) n.style.fontSize = f - 1 + 'px'; } // nama panjang dikecilkan sikit sebelum dipotong
+function fit(n) { for (let f = 28; f > 21 && n.scrollWidth > n.clientWidth; f--) n.style.fontSize = f - 1 + 'px'; } // nama panjang dikecilkan sikit sebelum dipotong
 let flip = 0;
 function page(rules) { // queue lama, rules sekejap
   clearTimeout(flip); $('b').classList.toggle('rules', rules);
