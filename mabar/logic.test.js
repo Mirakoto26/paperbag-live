@@ -30,9 +30,14 @@ s=M.setOpen(M.fresh(),1);s=J(s,...'abcdefghijkl');s=M.next(s);s=M.setMvp(s,'a');
 A.equal(ids(M.upcoming(s)),'efg');s=M.next(s);A.equal(ids(s.now),'befg');s=M.setMvp(s,'b');A(!s.now[0].mvp);s=M.next(s);A.equal(ids(s.now),'hijk');
 s=J(s,'b');A(!s.q.find(e=>e.id=='b').bonus);
 s=M.setOpen(M.fresh(),1);s=J(s,...'abcdefghij');s=M.addPaid(s,'a',2);s=M.next(s);A(s.now[0].charged);s=M.setMvp(s,'a');s=M.next(s);A.equal(s.now[0].paid,1);A(!s.now[0].charged);
+// Tak ada: turun ke belakang, orang seterusnya naik
+s=M.setOpen(M.fresh(),1);s=J(s,...'abcdef');s=M.next(s);s=M.absent(s,'b');A.equal(ids(s.now),'acde');A.equal(ids(s.q),'fb');
+s=M.absent(s,'a');s=M.absent(s,'c');A.equal(ids(s.now),'defb');A.equal(ids(s.q),'ac');
+s=M.setOpen(M.fresh(),1);s=J(s,...'pabcdef');s=M.addPaid(s,'p',2);s=M.next(s);A.equal(s.now[0].id,'p');s=M.absent(s,'p');A(!s.now.some(e=>e.id=='p'));A.equal(s.q.at(-1).paid,2);A.equal(s.now.length,4);
+s=M.setOpen(M.fresh(),1);s=J(s,...'abcd');s=M.next(s);s=M.absent(s,'a');A.equal(ids(s.now),'bcd');A.equal(ids(s.q),'a');
 // rawak: tiada pendua, party tak lebih 4, orang free tak pernah tersisih oleh >2 bayar, baki tak hilang
 for(let k=0;k<3000;k++){let s=M.setOpen(M.fresh(),1);for(let i=0;i<60;i++){const r=Math.random(),x='u'+(Math.random()*12|0);
- if(r<.5)s=J(s,x);else if(r<.65)s=M.addPaid(s,x,1+(Math.random()*5|0));else if(r<.75)s=M.remove(s,x);else if(r<.8)s=M.fill(s);else if(r<.87)s=M.setMvp(s,x);
+ if(r<.5)s=J(s,x);else if(r<.65)s=M.addPaid(s,x,1+(Math.random()*5|0));else if(r<.75)s=M.remove(s,x);else if(r<.8)s=M.fill(s);else if(r<.87)s=M.setMvp(s,x);else if(r<.92)s=M.absent(s,x);
  else{const sum=s=>s.now.concat(s.q).reduce((a,e)=>a+e.paid,0)+Object.values(s.bank).reduce((a,e)=>a+e.paid,0);const ch=s.now.filter(e=>e.charged).length,b4=sum(s),fw=s.q.filter(e=>!e.paid).length;
   s=M.next(s);A.equal(sum(s),b4-ch);if(s.q.some(e=>!e.paid)){A(s.now.filter(e=>e.charged).length<=2);A(s.now.filter(e=>!e.charged&&!e.mvp).length>=2)};}
  const all=s.now.concat(s.q).map(e=>e.id);A.equal(new Set(all).size,all.length);A(s.now.length<=4);A(!all.some(i=>s.bank[i]));}}

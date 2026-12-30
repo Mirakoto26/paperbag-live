@@ -86,6 +86,17 @@
   function next(s) { s = copy(s); const f = finish(s.now); return seat(s, f.out, f.stay); }
   function fill(s) { s = copy(s); return s.now.length < SEATS ? seat(s, [], s.now) : s; }
 
+  // Dipanggil tapi tak ada: turun ke belakang giliran, orang seterusnya naik. Baki berbayar tak ditolak.
+  function absent(s, id) {
+    s = copy(s);
+    const e = s.now.find(x => x.id === id);
+    if (!e) return s;
+    s.now = s.now.filter(x => x.id !== id);
+    if (s.q.length) s = seat(s, [], s.now);
+    s.q.push({ id: e.id, name: e.name, paid: e.paid });
+    return s;
+  }
+
   // Siapa dalam barisan yang akan masuk bila Next ditekan.
   function upcoming(s) {
     const ids = new Set(s.now.map(e => e.id)), f = finish(s.now);
@@ -139,7 +150,7 @@
     return { id: String(uid).toLowerCase(), name: d.nickname || u.nickname || String(uid), text: String(d.comment || '') };
   }
 
-  const api = { SEATS, PAID_SEATS, fresh, join, next, fill, upcoming, setMvp, addPaid, remove, clear, fromBank, dropBank,
+  const api = { SEATS, PAID_SEATS, fresh, join, next, fill, absent, upcoming, setMvp, addPaid, remove, clear, fromBank, dropBank,
     setOpen, undo, readChat, isJoin, cleanName, manualId };
   if (typeof module !== 'undefined') module.exports = api; else root.Mabar = api;
 })(this);
