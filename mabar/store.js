@@ -5,7 +5,7 @@
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY));
-      if (s && Array.isArray(s.now) && Array.isArray(s.q) && s.bank) return s;
+      if (s && Array.isArray(s.now) && Array.isArray(s.q) && s.bank) return root.Mabar.migrate(s);
     } catch (e) {}
     return root.Mabar.fresh();
   }

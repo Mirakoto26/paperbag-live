@@ -1,13 +1,33 @@
 /* Peraturan Giliran Mabar. Fungsi tulen sahaja: tiada skrin, tiada chat.
    now  = orang tengah main   {id,name,paid,charged,mvp,bonus}
           mvp = ditanda MVP game ni; bonus = dah guna 1 game tambahan MVP
-   q    = orang tunggu        {id,name,paid}
+   q    = orang tunggu        {id,name,paid,t,pin}   ikut susunan sebenar; t = nombor masa join, pin = dinaikkan oleh Bag
+   gid  = ID game             {id:{v,mine}}          untuk panel Bag sahaja, tak pernah ditunjuk di skrin
    bank = baki game berbayar orang yang tiada dalam senarai {id:{name,paid}} */
 (function (root) {
   const SEATS = 4;      // tempat untuk viewer dalam satu party
   const PAID_SEATS = 2; // paling ramai tempat "potong" bila ada orang free tunggu
 
-  const fresh = () => ({ open: false, now: [], q: [], bank: {} });
+  const fresh = () => ({ v: 2, n: 0, open: false, now: [], q: [], bank: {}, gid: {} });
+
+  // Simpanan versi lama: orang berbayar belum disusun di depan.
+  function migrate(s) {
+    if (s.v === 2) return s;
+    s = Object.assign(fresh(), copy(s), { v: 2 });
+    s.q.forEach(e => { e.t = ++s.n; });
+    s.q = s.q.filter(e => e.paid > 0).concat(s.q.filter(e => !(e.paid > 0)));
+    return s;
+  }
+  // Tempat orang berbayar: selepas orang berbayar lain, atau selepas orang yang Bag naikkan di depan.
+  function putPaid(q, list) {
+    let i = q.reduce((a, e, k) => e.paid > 0 ? k + 1 : a, 0);
+    if (!i) while (i < q.length && q[i].pin) i++;
+    return q.slice(0, i).concat(list, q.slice(i));
+  }
+  function putFree(q, e) {
+    const i = q.findIndex(x => !(x.paid > 0) && !x.pin && x.t > e.t);
+    return i < 0 ? q.concat(e) : q.slice(0, i).concat(e, q.slice(i));
+  }
   const copy = s => JSON.parse(JSON.stringify(s));
 
   function cleanName(n) {
@@ -18,6 +38,15 @@
   }
   const manualId = name => 'm:' + cleanName(name).toLowerCase();
 
+  // ID game: "123456789", "123456789 (1234)", "id: 123456789 1234". Teks tanpa nombor ID jadi kosong.
+  function readGid(text) {
+    const t = String(text || '');
+    const m = t.match(/(?<!\d)(\d{5,12})(?:\s*[(\[]\s*(\d{3,6})\s*[)\]]|\s+(\d{3,6})(?!\d))?(?!\d)/);
+    if (m) return m[1] + (m[2] || m[3] ? ' (' + (m[2] || m[3]) + ')' : '');
+    const d = /^\D*[\d\s]+$/.test(t) ? t.replace(/\D/g, '') : ''; // "123 456 789"
+    return d.length >= 5 && d.length <= 12 ? d : '';
+  }
+  function joinGid(text) { return readGid(String(text || '').replace(/^\s*!\s*mabar/iu, '')); }
   function isJoin(text) { return /^\s*!\s*mabar(?![\p{L}\p{N}_])/iu.test(String(text || '')); }
 
   // Nama yang ditaip sendiri oleh Bag (id m:nama) disatukan bila orang tu taip dalam chat.
@@ -29,6 +58,7 @@
       const b = s.bank[id] || { name, paid: 0 };
       b.paid += s.bank[m].paid; s.bank[id] = b; delete s.bank[m];
     }
+    if (s.gid[m]) { if (!s.gid[id]) s.gid[id] = s.gid[m]; delete s.gid[m]; }
   }
 
   function join(s, id, name, force) {
@@ -39,22 +69,25 @@
     if (id.startsWith('m:') && s.now.concat(s.q).some(e => manualId(e.name) === id)) return s;
     const paid = s.bank[id] ? s.bank[id].paid : 0;
     delete s.bank[id];
-    s.q.push({ id, name, paid });
+    const e = { id, name, paid, t: ++s.n };
+    s.q = paid > 0 ? putPaid(s.q, [e]) : s.q.concat(e);
     return s;
   }
 
-  // Pilih siapa duduk. seated = orang yang kekal duduk (untuk isi tempat kosong).
+  // Pilih siapa duduk, ikut susunan barisan. seated = orang yang kekal duduk.
+  // Orang berbayar terhad PAID_SEATS selagi ada orang free tunggu, kecuali Bag sendiri yang naikkan (pin).
   function pick(waiting, finished, seated) {
-    const paidQ = waiting.filter(e => e.paid > 0).concat(finished.filter(e => e.paid > 0));
-    const freeQ = waiting.filter(e => !(e.paid > 0));
-    const seats = SEATS - seated.length;
-    const cap = Math.max(0, Math.min(seats, PAID_SEATS - seated.filter(e => e.charged).length));
-    let nPaid = Math.min(paidQ.length, freeQ.length ? cap : seats);
-    const nFree = Math.min(freeQ.length, seats - nPaid);
-    nPaid = Math.min(paidQ.length, seats - nFree);
-    const party = paidQ.slice(0, nPaid).concat(freeQ.slice(0, nFree));
-    const rest = finished.filter(e => !(e.paid > 0));
-    party.push(...rest.slice(0, seats - party.length)); // tak cukup orang: yang tadi sambung
+    const line = putPaid(waiting, finished.filter(e => e.paid > 0));
+    const seats = SEATS - seated.length, party = [], later = [];
+    let paid = seated.filter(e => e.charged).length;
+    for (const e of line) {
+      if (party.length === seats) break;
+      if (e.paid > 0 && !e.pin && paid >= PAID_SEATS) { later.push(e); continue; }
+      if (e.paid > 0) paid++;
+      party.push(e);
+    }
+    party.push(...later.slice(0, seats - party.length));
+    party.push(...finished.filter(e => !(e.paid > 0)).slice(0, seats - party.length)); // tak cukup orang: yang tadi sambung
     return party;
   }
 
@@ -63,7 +96,7 @@
     const back = finished.filter(e => e.paid > 0 && !ids.has(e.id));
     s.q = s.q.filter(e => !ids.has(e.id));
     const crowded = s.q.length > 0;  // masih ada yang tak dapat tempat, jadi "potong" memang berguna
-    s.q.push(...back.map(({ id, name, paid }) => ({ id, name, paid })));
+    s.q = putPaid(s.q, back.map(({ id, name, paid }) => ({ id, name, paid, t: ++s.n })));
     s.now = seated.concat(party.map(({ id, name, paid, bonus }) => ({ id, name, paid, charged: crowded && paid > 0, ...(bonus && { bonus }) })));
     return s;
   }
@@ -86,18 +119,62 @@
   function next(s) { s = copy(s); const f = finish(s.now); return seat(s, f.out, f.stay); }
   function fill(s) { s = copy(s); return s.now.length < SEATS ? seat(s, [], s.now) : s; }
 
+  // Dipanggil tapi tak ada: turun ke belakang giliran, orang seterusnya naik. Baki berbayar tak ditolak.
+  function absent(s, id) {
+    s = copy(s);
+    const e = s.now.find(x => x.id === id);
+    if (!e) return s;
+    s.now = s.now.filter(x => x.id !== id);
+    if (s.q.length) s = seat(s, [], s.now);
+    s.q.push({ id: e.id, name: e.name, paid: e.paid, t: ++s.n });
+    return s;
+  }
+
   // Siapa dalam barisan yang akan masuk bila Next ditekan.
   function upcoming(s) {
     const ids = new Set(s.now.map(e => e.id)), f = finish(s.now);
     return pick(s.q, f.out, f.stay).filter(e => !ids.has(e.id));
   }
 
+  // Susunan yang ditunjuk dalam panel: yang akan masuk dulu, kemudian bakinya.
+  function order(s) {
+    const up = upcoming(s).filter(e => s.q.some(x => x.id === e.id)), ids = new Set(up.map(e => e.id));
+    return up.concat(s.q.filter(e => !ids.has(e.id)));
+  }
+  // Naik (-1) atau turun (1) satu tempat. Yang naik ditanda pin supaya had tempat berbayar tak turunkan dia balik.
+  function move(s, id, dir) {
+    s = copy(s);
+    const q = order(s), i = q.findIndex(e => e.id === id), j = i + dir;
+    if (i < 0 || j < 0 || j >= q.length) return s;
+    [q[i], q[j]] = [q[j], q[i]];
+    q[Math.min(i, j)].pin = true;
+    s.q = q;
+    return s;
+  }
+
+  // ID game. mine = Bag tulis sendiri, jadi chat tak boleh tukar.
+  function setGid(s, id, v, mine) {
+    s = copy(s); v = readGid(v) || (mine ? cleanName(v) : '');
+    if (!mine && (!v || (s.gid[id] && s.gid[id].mine))) return s;
+    delete s.gid[id];
+    if (v) s.gid[id] = { v, ...(mine && { mine: true }) };
+    const keys = Object.keys(s.gid);
+    if (keys.length > 500) delete s.gid[keys[0]];
+    return s;
+  }
+
   function addPaid(s, id, n) {
     s = copy(s);
     const e = s.now.concat(s.q).find(x => x.id === id);
     if (!e) return s;
+    const was = e.paid > 0;
     e.paid = Math.max(0, Math.min(99, e.paid + n));
     if (!e.paid) delete e.charged;
+    if (s.q.includes(e) && was !== e.paid > 0) {
+      const rest = s.q.filter(x => x !== e);
+      delete e.pin;
+      s.q = e.paid > 0 ? putPaid(rest, [e]) : putFree(rest, e);
+    }
     return s;
   }
 
@@ -124,6 +201,7 @@
   // Batal langkah terakhir tanpa hilangkan orang yang join selepas langkah tu.
   function undo(s, before, joinedAfter) {
     let r = copy(before);
+    r.gid = copy(s.gid);
     const have = new Set(joinedAfter);
     s.now.concat(s.q).filter(e => have.has(e.id)).forEach(e => { r = join(r, e.id, e.name, true); });
     return r;
@@ -139,7 +217,7 @@
     return { id: String(uid).toLowerCase(), name: d.nickname || u.nickname || String(uid), text: String(d.comment || '') };
   }
 
-  const api = { SEATS, PAID_SEATS, fresh, join, next, fill, upcoming, setMvp, addPaid, remove, clear, fromBank, dropBank,
+  const api = { SEATS, PAID_SEATS, fresh, migrate, order, move, setGid, joinGid, join, next, fill, absent, upcoming, setMvp, addPaid, remove, clear, fromBank, dropBank,
     setOpen, undo, readChat, isJoin, cleanName, manualId };
   if (typeof module !== 'undefined') module.exports = api; else root.Mabar = api;
 })(this);
