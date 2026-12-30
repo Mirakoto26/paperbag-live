@@ -44,10 +44,10 @@ s=M.move(s,'a',-1);s=M.move(s,'a',-1);A.equal(ids(M.order(s))[0],'a');s=M.next(s
 s=M.setOpen(M.fresh(),1);s=J(s,...'abcde');s=M.addPaid(s,'d',1);A.equal(ids(s.q),'dabce');s=M.addPaid(s,'d',-1);A.equal(ids(s.q),'abcde');
 // simpanan versi lama
 s=M.migrate({open:true,now:[],q:[{id:'a',name:'a',paid:0},{id:'p',name:'p',paid:2}],bank:{}});A.equal(ids(s.q),'pa');s=J(s,'z');A.equal(ids(s.q),'paz');
-// nama dalam game
-A.equal(M.joinIgn('!mabar  Zul Gaming'),'Zul Gaming');A.equal(M.joinIgn('!MABAR'),'');A.equal(M.joinIgn('! mabar: 123456 (1234)'),'123456 (1234)');
-s=M.setIgn(s,'a','AyamGG');s=M.setIgn(s,'a','');A.equal(s.ign.a.v,'AyamGG');s=M.setIgn(s,'a','Betul',true);s=M.setIgn(s,'a','Salah');A.equal(s.ign.a.v,'Betul');s=M.setIgn(s,'a','',true);A(!s.ign.a);
-s=M.setIgn(s,'m:kawan','KawanML',true);s=M.join(s,'m:kawan','Kawan',1);s=M.join(s,'kawan_x','Kawan');A.equal(s.ign.kawan_x.v,'KawanML');s=M.clear(s);A.equal(s.ign.kawan_x.v,'KawanML');
+// ID game
+for(const [a,b] of [['!mabar 123456789','123456789'],['!mabar123456789','123456789'],['!MABAR',''],['! mabar: 123456789 (1234)','123456789 (1234)'],['!mabar id 123456789(1234)','123456789 (1234)'],['!mabar 1234567890 12345','1234567890 (12345)'],['!mabar 123 456 789','123456789'],['!mabar Zul99',''],['!mabar jom 2 game',''],['!mabar 1234567890123456','']])A.equal(M.joinGid(a),b,a);
+s=M.setGid(s,'a','12345678');s=M.setGid(s,'a','');A.equal(s.gid.a.v,'12345678');s=M.setGid(s,'a','87654321 1234',true);s=M.setGid(s,'a','11111111');A.equal(s.gid.a.v,'87654321 (1234)');s=M.setGid(s,'a','',true);A(!s.gid.a);
+s=M.setGid(s,'m:kawan','55555555',true);s=M.join(s,'m:kawan','Kawan',1);s=M.join(s,'kawan_x','Kawan');A.equal(s.gid.kawan_x.v,'55555555');s=M.clear(s);A.equal(s.gid.kawan_x.v,'55555555');
 // rawak: tiada pendua, party tak lebih 4, orang free tak pernah tersisih oleh >2 bayar, baki tak hilang
 for(let k=0;k<3000;k++){let s=M.setOpen(M.fresh(),1);for(let i=0;i<60;i++){const r=Math.random(),x='u'+(Math.random()*12|0);
  if(r<.5)s=J(s,x);else if(r<.65)s=M.addPaid(s,x,1+(Math.random()*5|0));else if(r<.75)s=M.remove(s,x);else if(r<.8)s=M.fill(s);else if(r<.87)s=M.setMvp(s,x);else if(r<.92)s=M.absent(s,x);else if(r<.94){const o=M.order(s).map(e=>e.id),d=Math.random()<.5?-1:1,i=o.indexOf(x),j=i+d;s=M.move(s,x,d);if(i>=0&&o[j]){[o[i],o[j]]=[o[j],o[i]];A.deepEqual(M.order(s).map(e=>e.id),o)}}

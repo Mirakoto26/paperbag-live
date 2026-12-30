@@ -2,13 +2,13 @@
    now  = orang tengah main   {id,name,paid,charged,mvp,bonus}
           mvp = ditanda MVP game ni; bonus = dah guna 1 game tambahan MVP
    q    = orang tunggu        {id,name,paid,t,pin}   ikut susunan sebenar; t = nombor masa join, pin = dinaikkan oleh Bag
-   ign  = nama dalam game     {id:{v,mine}}          untuk panel Bag sahaja, tak pernah ditunjuk di skrin
+   gid  = ID game             {id:{v,mine}}          untuk panel Bag sahaja, tak pernah ditunjuk di skrin
    bank = baki game berbayar orang yang tiada dalam senarai {id:{name,paid}} */
 (function (root) {
   const SEATS = 4;      // tempat untuk viewer dalam satu party
   const PAID_SEATS = 2; // paling ramai tempat "potong" bila ada orang free tunggu
 
-  const fresh = () => ({ v: 2, n: 0, open: false, now: [], q: [], bank: {}, ign: {} });
+  const fresh = () => ({ v: 2, n: 0, open: false, now: [], q: [], bank: {}, gid: {} });
 
   // Simpanan versi lama: orang berbayar belum disusun di depan.
   function migrate(s) {
@@ -38,8 +38,15 @@
   }
   const manualId = name => 'm:' + cleanName(name).toLowerCase();
 
-  // "!mabar Zul Gaming" -> "Zul Gaming"
-  function joinIgn(text) { return cleanName(String(text || '').replace(/^\s*!\s*mabar[\s:,-]*/iu, '')); }
+  // ID game: "123456789", "123456789 (1234)", "id: 123456789 1234". Teks tanpa nombor ID jadi kosong.
+  function readGid(text) {
+    const t = String(text || '');
+    const m = t.match(/(?<!\d)(\d{5,12})(?:\s*[(\[]\s*(\d{3,6})\s*[)\]]|\s+(\d{3,6})(?!\d))?(?!\d)/);
+    if (m) return m[1] + (m[2] || m[3] ? ' (' + (m[2] || m[3]) + ')' : '');
+    const d = /^\D*[\d\s]+$/.test(t) ? t.replace(/\D/g, '') : ''; // "123 456 789"
+    return d.length >= 5 && d.length <= 12 ? d : '';
+  }
+  function joinGid(text) { return readGid(String(text || '').replace(/^\s*!\s*mabar/iu, '')); }
   function isJoin(text) { return /^\s*!\s*mabar(?![\p{L}\p{N}_])/iu.test(String(text || '')); }
 
   // Nama yang ditaip sendiri oleh Bag (id m:nama) disatukan bila orang tu taip dalam chat.
@@ -51,7 +58,7 @@
       const b = s.bank[id] || { name, paid: 0 };
       b.paid += s.bank[m].paid; s.bank[id] = b; delete s.bank[m];
     }
-    if (s.ign[m]) { if (!s.ign[id]) s.ign[id] = s.ign[m]; delete s.ign[m]; }
+    if (s.gid[m]) { if (!s.gid[id]) s.gid[id] = s.gid[m]; delete s.gid[m]; }
   }
 
   function join(s, id, name, force) {
@@ -145,14 +152,14 @@
     return s;
   }
 
-  // Nama dalam game. mine = Bag tulis sendiri, jadi chat tak boleh tukar.
-  function setIgn(s, id, v, mine) {
-    s = copy(s); v = cleanName(v);
-    if (!mine && (!v || (s.ign[id] && s.ign[id].mine))) return s;
-    delete s.ign[id];
-    if (v) s.ign[id] = { v, ...(mine && { mine: true }) };
-    const keys = Object.keys(s.ign);
-    if (keys.length > 500) delete s.ign[keys[0]];
+  // ID game. mine = Bag tulis sendiri, jadi chat tak boleh tukar.
+  function setGid(s, id, v, mine) {
+    s = copy(s); v = readGid(v) || (mine ? cleanName(v) : '');
+    if (!mine && (!v || (s.gid[id] && s.gid[id].mine))) return s;
+    delete s.gid[id];
+    if (v) s.gid[id] = { v, ...(mine && { mine: true }) };
+    const keys = Object.keys(s.gid);
+    if (keys.length > 500) delete s.gid[keys[0]];
     return s;
   }
 
@@ -194,7 +201,7 @@
   // Batal langkah terakhir tanpa hilangkan orang yang join selepas langkah tu.
   function undo(s, before, joinedAfter) {
     let r = copy(before);
-    r.ign = copy(s.ign);
+    r.gid = copy(s.gid);
     const have = new Set(joinedAfter);
     s.now.concat(s.q).filter(e => have.has(e.id)).forEach(e => { r = join(r, e.id, e.name, true); });
     return r;
@@ -210,7 +217,7 @@
     return { id: String(uid).toLowerCase(), name: d.nickname || u.nickname || String(uid), text: String(d.comment || '') };
   }
 
-  const api = { SEATS, PAID_SEATS, fresh, migrate, order, move, setIgn, joinIgn, join, next, fill, absent, upcoming, setMvp, addPaid, remove, clear, fromBank, dropBank,
+  const api = { SEATS, PAID_SEATS, fresh, migrate, order, move, setGid, joinGid, join, next, fill, absent, upcoming, setMvp, addPaid, remove, clear, fromBank, dropBank,
     setOpen, undo, readChat, isJoin, cleanName, manualId };
   if (typeof module !== 'undefined') module.exports = api; else root.Mabar = api;
 })(this);
