@@ -8,7 +8,8 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:transparent;font
 #w{opacity:0;transition:opacity .45s}#w.on{opacity:1}
 /* latar panel bawah tanpa mascot dan nama, tepi dikaburkan */
 #bg{position:absolute;left:570px;top:1372px;width:510px;height:548px}
-.d{position:absolute;left:516px;top:1376px;width:524px;height:430px}
+/* saiz seluruh kad: tukar nombor scale sahaja, tepi kanan kekal */
+.d{position:absolute;left:516px;top:1378px;width:524px;height:430px;transform:scale(.88);transform-origin:100% 0}
 .mas{position:absolute;left:189px;top:-12px;width:146px;transform:translateY(110px);transition:transform .6s .25s cubic-bezier(.2,1.3,.4,1)}
 .on .mas{transform:none}
 .lid{animation:blink 6s infinite}@keyframes blink{0%,46%,54%,100%{transform:scaleY(1)}50%{transform:scaleY(2.6)}}
